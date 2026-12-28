@@ -911,10 +911,13 @@ def m25_stack_from_files(
     acc_wt = np.zeros((3, H2, W2), dtype=np.float32)
     if verbose:
         print(f"  [m25_stack Pass 1] Drizzling {nf} raw Bayer frames ({H1}x{W1} -> {H2}x{W2})...", flush=True)
+    sky_pad = 128 if min(H1, W1) >= 512 else 0
     for k, p in enumerate(frame_paths):
         cal = fits.getdata(p, memmap=False).astype(np.float32)
         for c, (oy, ox) in ((0, (ry, rx)), (1, (ry, 1 - rx)), (2, (by, bx))):
-            sub = cal[128 + oy : -128 : 2, 128 + ox : -128 : 2]
+            y_hi = H1 - sky_pad if sky_pad > 0 else H1
+            x_hi = W1 - sky_pad if sky_pad > 0 else W1
+            sub = cal[sky_pad + oy : y_hi : 2, sky_pad + ox : x_hi : 2]
             frame_sky[k, c] = float(np.percentile(sub, 25))
             d = sub[:, 1:] - sub[:, :-1]
             frame_sig[k, c] = _mad_sigma(d) / np.sqrt(2.0)

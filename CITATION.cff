@@ -8,19 +8,18 @@ license: MIT
 repository-code: "https://github.com/roma-derski/m25-biharmonic-stack"
 url: "https://github.com/roma-derski/m25-biharmonic-stack"
 abstract: >-
-  An O(1)-in-N raw color-filter-array (CFA) pixel-box image stacker for
-  dithered astronomical exposures. Folds the exact 2x2 photosite pixel-box
-  normal equations into a static symmetric 5x5 (25-tap) per-pixel stencil
-  (2.5e-16 float64 parity), paired with strictly flux-conserving, symmetric
-  positive semi-definite biharmonic regularization and zero-seam tiled
-  streaming across 36 MP frames.
+  Pure boxcar-only raw-Bayer M25 (25-tap) biharmonic stacking for dithered,
+  undersampled color-filter-array (CFA) astronomical exposures. Folds the exact
+  2x2 photosite pixel-box normal equations into a static 5x5 stencil per pixel
+  in one zero-copy row-partitioned pass, achieving O(1)-in-N conjugate-gradient
+  iterations with strictly flux-conserving biharmonic regularization.
 keywords:
   - astronomy
   - image stacking
-  - color-filter-array
+  - color filter array
   - drizzle
-  - super-resolution
   - biharmonic regularization
+  - super-resolution
 authors:
   - family-names: Malizderskyi
     given-names: Roman

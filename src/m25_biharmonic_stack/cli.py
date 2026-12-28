@@ -1,4 +1,4 @@
-"""Command-line interface for O(1)-in-N Raw-CFA M25 Biharmonic Stacking (`m25-stack`)."""
+"""Command-line interface for O(1)-in-N raw-CFA M25 biharmonic stacking (`m25-stack`)."""
 from __future__ import annotations
 
 import argparse
@@ -15,18 +15,21 @@ from .core import m25_stack_from_files, parse_siril_h_row, parse_siril_seq
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="m25-stack",
-        description="Zero-seam tiled O(1)-in-N raw-CFA 25-tap pixel-box biharmonic stacker.",
+        description="O(1)-in-N raw-CFA pixel-box biharmonic stacking via static 25-tap stencil folding.",
     )
     src = parser.add_mutually_exclusive_group(required=True)
-    src.add_argument("--seq", type=Path, help="Siril .seq registration file referencing calibrated raw Bayer FITS frames.")
-    src.add_argument("--inputs-json", type=Path, help="JSON manifest with keys 'ids', 'rows' (Siril R0 lines), and 'files'.")
-    parser.add_argument("-o", "--output", type=Path, required=True, help="Output 32-bit float RGB FITS path.")
-    parser.add_argument("--json", type=Path, default=None, help="Optional path to write JSON provenance metrics.")
+    src.add_argument("--seq", type=Path, help="Registered Siril .seq file pointing to calibrated raw CFA FITS frames.")
+    src.add_argument(
+        "--inputs-json",
+        type=Path,
+        help="JSON manifest containing `ids`, Siril homography `rows`, and `files` mapping id -> {input: path}.",
+    )
+    parser.add_argument("-o", "--output", type=Path, required=True, help="Output 32-bit float RGB FITS path (3, H2, W2).")
     parser.add_argument(
         "--mode",
         choices=("auto", "biharm-adapt", "biharm", "snr-adapt"),
         default="auto",
-        help="Regularization mode ('auto' picks biharm-adapt for FWHM_1x <= 2.3 px else biharm).",
+        help="Regularization mode (default: auto, switching at native 1x FWHM = 2.3 px).",
     )
     parser.add_argument(
         "--bayer",
@@ -36,32 +39,28 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--tile-inner", type=int, default=960, help="Interior tile size in 2x pixels (default: 960).")
     parser.add_argument("--pad", type=int, default=32, help="Hard-discard tile border margin in 2x pixels (default: 32).")
-    parser.add_argument("--cg-iters", type=int, default=36, help="Preconditioned CG iterations per tile (default: 36).")
+    parser.add_argument("--cg-iters", type=int, default=36, help="Preconditioned CG iterations (default: 36).")
     parser.add_argument("--w4-sky", type=float, default=0.22, help="Biharmonic sky weight for biharm-adapt (default: 0.22).")
-    parser.add_argument("--w4-sig", type=float, default=0.015, help="Biharmonic structure weight for biharm-adapt (default: 0.015).")
+    parser.add_argument("--w4-sig", type=float, default=0.015, help="Biharmonic signal weight for biharm-adapt (default: 0.015).")
     parser.add_argument("--lam2", type=float, default=None, help="Optional Laplacian weight override.")
-    parser.add_argument("--lam4", type=float, default=0.22, help="Uniform biharmonic weight for 'biharm' mode (default: 0.22).")
-    parser.add_argument("--roi", type=str, default=None, help="Optional 2x ROI crop as 'y0:x0:h:w'.")
-    parser.add_argument("--no-rgb-affine", action="store_true", help="Disable per-channel chromatic affine refinement.")
-    parser.add_argument("--quiet", action="store_true", help="Suppress progress output.")
+    parser.add_argument("--lam4", type=float, default=0.22, help="Uniform biharmonic weight for biharm mode (default: 0.22).")
+    parser.add_argument("--roi", type=str, default=None, help="Optional 2x-grid ROI `y0:x0:h:w` for pilot runs.")
+    parser.add_argument("--no-rgb-affine", action="store_true", help="Disable built-in per-channel chromatic affine refinement.")
+    parser.add_argument("--json", type=Path, default=None, help="Optional JSON provenance output path.")
+    parser.add_argument("-q", "--quiet", action="store_true", help="Suppress progress output.")
     return parser
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     args = build_parser().parse_args(argv)
-    frame_paths: List[Path] = []
-    H_list: List[np.ndarray] = []
-
     if args.seq is not None:
         ids, H_list, f_map = parse_siril_seq(args.seq)
         frame_paths = [f_map[fid] for fid in ids]
     else:
         meta = json.loads(args.inputs_json.read_text(encoding="utf-8"))
         ids = meta["ids"]
-        rows = meta["rows"]
-        files_map = meta["files"]
-        H_list = [parse_siril_h_row(r) for r in rows]
-        frame_paths = [Path(files_map[str(fid)]["input"]) for fid in ids]
+        H_list = [parse_siril_h_row(r) for r in meta["rows"]]
+        frame_paths = [Path(meta["files"][str(fid)]["input"]) for fid in ids]
 
     roi_2x = None
     if args.roi:
@@ -94,6 +93,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.json is not None:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
     print(json.dumps(info, indent=2))
     return 0
 

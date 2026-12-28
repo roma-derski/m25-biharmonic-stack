@@ -49,17 +49,20 @@ def main() -> None:
     idea_b = json.loads((RESULTS_DIR / "idea_b_m25_solutions_metrics.json").read_text(encoding="utf-8"))["metrics"]
     cli_v = json.loads((RESULTS_DIR / "m25_stack_cli_verification.json").read_text(encoding="utf-8"))
 
-    C_M25A = "#009E73"
-    C_M25B = "#0072B2"
-    C_IDRZ = "#D55E00"
-    C_ICG = "#CC79A7"
-    C_DRZ = "#555555"
-    C_D25 = "#E69F00"
+    # Colorblind-safe Okabe-Ito publication palette
+    C_M25A = "#009E73"   # M25 Biharm-Adapt (emerald)
+    C_M25B = "#0072B2"   # M25 Uniform Biharm L^2 (blue)
+    C_IDRZ = "#D55E00"   # Classic iDrizzle (vermilion)
+    C_ICG  = "#CC79A7"   # Matrix-free iDrizzle-CG (magenta)
+    C_DRZ  = "#555555"   # Drizzle pf=0.50 (charcoal)
+    C_D25  = "#E69F00"   # Drizzle pf=0.25 (amber)
 
     fig, axes = plt.subplots(2, 2, figsize=(7.9, 6.35), dpi=300)
     plt.subplots_adjust(left=0.085, right=0.985, bottom=0.08, top=0.93, wspace=0.35, hspace=0.41)
 
-    # Panel (a): O(1)-in-N vs. O(N) Per-Iteration Scaling + Single-Shot Inset
+    # =========================================================================
+    # PANEL (a): O(1)-in-N vs. O(N) Per-Iteration Scaling + Single-Shot Inset
+    # =========================================================================
     ax = axes[0, 0]
     ns = s_arr["n_frames"]
     t_m25_it = s_arr["t_m25_iter_ms"]
@@ -72,11 +75,12 @@ def main() -> None:
 
     sp200 = add1["scaling_1024x1024_tile_rgb"][3]["iter_speedup_x"]
     sp400 = add1["scaling_1024x1024_tile_rgb"][4]["iter_speedup_x"]
+    res_sp = add1["scaling_1024x1024_tile_rgb"][4]["t_idrizzle_cg36_total_rgb_s"] / add1["scaling_1024x1024_tile_rgb"][4]["t_m25_solve36_rgb_s"]
     ax.annotate(
         f"{sp200:.1f}×/iter",
         xy=(200, t_m25_it[3]),
-        xytext=(78, 66),
-        fontsize=6.3,
+        xytext=(106, 39),
+        fontsize=6.2,
         color=C_M25A,
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color=C_M25A, lw=0.8),
@@ -84,15 +88,15 @@ def main() -> None:
     ax.annotate(
         f"{sp400:.1f}× ({t_m25_it[4]:.1f} vs {t_icg_it[4]:.0f} ms)",
         xy=(400, t_m25_it[4]),
-        xytext=(214, 24),
-        fontsize=6.0,
+        xytext=(218, 22),
+        fontsize=5.95,
         color=C_M25A,
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color=C_M25A, lw=0.8),
     )
 
     ax.set_xlim(0, 425)
-    ax.set_ylim(0, 420)
+    ax.set_ylim(0, 365)
     ax.set_xlabel(r"Raw Bayer Frame Count $N$ ($1024\times1024$ RGB Tile)")
     ax.set_ylabel("Solver Time per Iteration (ms)")
     ax.grid(True, alpha=0.22, lw=0.5)
@@ -103,25 +107,26 @@ def main() -> None:
         ax,
         width="100%",
         height="100%",
-        bbox_to_anchor=(0.585, 0.19, 0.39, 0.27),
+        bbox_to_anchor=(0.605, 0.165, 0.375, 0.255),
         bbox_transform=ax.transAxes,
         borderpad=0.0,
     )
     ax_in.plot(ns, s_arr["t_idrz_cg36_total_s"], "-^", color=C_ICG, lw=1.15, ms=2.6)
     ax_in.plot(ns, s_arr["t_m25_total_s"], "-o", color=C_M25A, lw=1.25, ms=2.6)
-    ax_in.axvline(220, color="#888888", ls=":", lw=0.7)
     ax_in.set_xlabel(r"$N$", fontsize=5.8, labelpad=0.5)
     ax_in.set_ylabel("Total (s)", fontsize=5.8, labelpad=1.0)
     ax_in.tick_params(labelsize=5.4, length=2, pad=1.5)
     ax_in.set_xlim(0, 425)
-    ax_in.set_ylim(2, 15.5)
+    ax_in.set_ylim(0.5, 13.0)
     ax_in.set_xticks([0, 200, 400])
-    ax_in.set_yticks([5, 10, 15])
+    ax_in.set_yticks([2, 6, 10])
     ax_in.grid(True, alpha=0.2, lw=0.4)
-    ax_in.set_title("Single-shot crossover", fontsize=5.8, pad=2)
-    ax_in.text(225, 3.6, "Re-solve:\n0.50 s (27×)", fontsize=5.2, color=C_M25A, fontweight="bold")
+    ax_in.text(14, 10.6, r"Total ($M_{25}$ faster)", fontsize=5.15, color="#222222", fontweight="bold")
+    ax_in.text(175, 1.3, f"Re-solve:\n0.50 s ({res_sp:.0f}×)", fontsize=5.1, color=C_M25A, fontweight="bold")
 
-    # Panel (b): Synthetic Ground Truth — Delta-PSNR vs. Sky Noise
+    # =========================================================================
+    # PANEL (b): Synthetic Ground Truth — Delta-PSNR vs. Sky Noise (1.5 vs 2.8 px)
+    # =========================================================================
     ax = axes[0, 1]
     u_m = add1["synthetic_regimes"]["undersampled_fwhm1p5"]["methods"]
     w_m = add1["synthetic_regimes"]["wellsampled_fwhm2p8"]["methods"]
@@ -178,7 +183,9 @@ def main() -> None:
     ax.set_title("(b) Synthetic Truth (Filled: 1.5 px, Open: 2.8 px)", fontweight="bold", pad=6)
     ax.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="#CCCCCC", fontsize=5.6, borderpad=0.26, labelspacing=0.22)
 
-    # Panel (c): Open Real-Sky Validation — M31 (96/96) Raw FRC + Lauer RL
+    # =========================================================================
+    # PANEL (c): 100% Open Real-Sky Validation — M31 (96/96) Raw FRC + Lauer RL
+    # =========================================================================
     ax = axes[1, 0]
     feat_as = r_arr["m31_feat_as"]
     inv_as = 1.0 / feat_as
@@ -199,9 +206,9 @@ def main() -> None:
         f"Open dSNRg (M25 vs Drz / iDrz):\n"
         f"• M31 Raw: {m31_r['m25_biharm_adapt']['dSNRg']:.2f}/{m31_r['m25_biharm']['dSNRg']:.2f} "
         f"(1.00 / {m31_r['idrizzle_k10']['dSNRg']:.2f})\n"
-        f"• M31+Lauer: {m31_l['m25_biharm']['dSNRg']:.2f} "
+        f"• M31+Lauer*: {m31_l['m25_biharm_adapt']['dSNRg']:.2f} "
         f"({m31_l['drizzle_pf050']['dSNRg']:.2f} / {m31_l['idrizzle_k10']['dSNRg']:.2f})\n"
-        f"• M33+Lauer: {m33_l['m25_biharm']['dSNRg']:.2f} "
+        f"• M33+Lauer*: {m33_l['m25_biharm']['dSNRg']:.2f} "
         f"({m33_l['drizzle_pf050']['dSNRg']:.2f} / {m33_l['idrizzle_k10']['dSNRg']:.2f})"
     )
     ax.text(
@@ -214,7 +221,7 @@ def main() -> None:
     ax.set_xlabel(r"Inverse Angular Feature Scale ($\mathrm{arcsec}^{-1}$)")
     ax.set_ylabel("Split-Half Diffuse FRC (M31 96/96 Raw)")
     ax.grid(True, alpha=0.22, lw=0.5)
-    ax.set_title("(c) Open Real-Sky Validation (Raw & + Lauer RL)", fontweight="bold", pad=16)
+    ax.set_title("(c) Open Real-Sky Validation (Raw & *Matched Lauer)", fontweight="bold", pad=16)
     ax.legend(loc="upper right", frameon=True, framealpha=0.93, edgecolor="#CCCCCC", fontsize=5.85)
 
     ax_top = ax.twiny()
@@ -224,7 +231,9 @@ def main() -> None:
     ax_top.set_xticklabels([f'{s}"' for s in tick_as], fontsize=6.7)
     ax_top.tick_params(direction="in", pad=1.5)
 
-    # Panel (d): Real-Sky Pareto Frontier (M31 + BXT) & M33 Regime Boundary
+    # =========================================================================
+    # PANEL (d): Real-Sky Pareto Frontier (M31 + BXT) & M33 Regime Boundary
+    # =========================================================================
     ax = axes[1, 1]
     bxt_m31 = add2["archived_bxt_ml5_and_guardrails"]["m31_bxt_ml5"]
     bxt_m33 = add2["archived_bxt_ml5_and_guardrails"]["m33_bxt_ml5"]

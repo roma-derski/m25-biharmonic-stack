@@ -1,4 +1,4 @@
-﻿r"""Addition 1 (`01_idrizzle_synthetic_and_scaling.py`):
+r"""Addition 1 (`01_idrizzle_synthetic_and_scaling.py`):
 Academic `iDrizzle` (Fruchter 2011) Baseline, Exact `M25` Stencil Parity Proof,
 Controlled Synthetic Ground-Truth Accuracy (Undersampled vs. Well-Sampled + `0.3x sigma` LSB Streams),
 and `O(1)`-in-`N` vs. `O(N)` Wall-Clock Scaling Benchmark (`N = 20, 50, 100, 200`).
@@ -30,12 +30,10 @@ import numpy as np
 from scipy.fft import irfft2, rfft2
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
-OUT_DIR = RESULTS_DIR
+OUT_DIR = Path(__file__).resolve().parent / "results"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-
-from m25_biharmonic_stack import core as m25s
+from m25_biharmonic_stack import core as m25s  # noqa: E402
 
 ARCSEC_PER_PX2X = 2.9806269463936603
 
@@ -1132,4 +1130,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
