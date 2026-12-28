@@ -9,6 +9,7 @@ from pathlib import Path
 import matplotlib as mpl
 mpl.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
@@ -181,7 +182,25 @@ def main() -> None:
     ax.set_ylabel(r"Diffuse $\Delta$PSNR vs. Drizzle 0.50 (dB)")
     ax.grid(True, alpha=0.22, lw=0.5)
     ax.set_title("(b) Synthetic Truth (Filled: 1.5 px, Open: 2.8 px)", fontweight="bold", pad=6)
-    ax.legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="#CCCCCC", fontsize=5.6, borderpad=0.26, labelspacing=0.22)
+    leg_b_handles = [
+        Line2D([0], [0], color=C_IDRZ, lw=1.35, marker="s", ms=3.7, label=r"$i$Drizzle $K$=6,15,36 (1.5 px)"),
+        Line2D([0], [0], color=C_IDRZ, lw=1.15, ls="--", marker="s", ms=3.7, mfc="white", label=r"$i$Drizzle $K$=6,15,36 (2.8 px)"),
+        Line2D([0], [0], color="none", marker="P", ms=4.4, mfc=C_DRZ, mec=C_DRZ, label=r"Drizzle ($p=0.50$, origin)"),
+        Line2D([0], [0], color="none", marker="^", ms=4.2, mfc=C_D25, mec=C_D25, label=r"Drizzle ($p=0.25$)"),
+        Line2D([0], [0], color="none", marker="o", ms=4.5, mfc=C_M25A, mec="#111111", mew=0.6, label=r"$M_{25}$ Biharm-Adapt (1.5/2.8)"),
+        Line2D([0], [0], color="none", marker="D", ms=4.0, mfc=C_M25B, mec="#111111", mew=0.6, label=r"$M_{25}$ Uniform $L^2$ (1.5/2.8)"),
+    ]
+    ax.legend(
+        handles=leg_b_handles,
+        loc="upper right",
+        frameon=True,
+        framealpha=0.94,
+        edgecolor="#CCCCCC",
+        fontsize=5.35,
+        borderpad=0.34,
+        labelspacing=0.40,
+        handletextpad=0.45,
+    )
 
     # =========================================================================
     # PANEL (c): 100% Open Real-Sky Validation — M31 (96/96) Raw FRC + Lauer RL
@@ -292,7 +311,25 @@ def main() -> None:
     ax.set_ylabel(r"Unbiased Cross-Power Sharpness $\mathrm{CPS}_{6''}$ ($\times$ Raw)")
     ax.grid(True, alpha=0.22, lw=0.5)
     ax.set_title("(d) M31 Pareto Frontier & M33 Regime / Guardrails", fontweight="bold", pad=6)
-    ax.legend(loc="lower right", frameon=True, framealpha=0.94, edgecolor="#CCCCCC", fontsize=5.3, borderpad=0.24, labelspacing=0.20)
+    leg_d_handles = [
+        Line2D([0], [0], color=C_DRZ, lw=1.35, ls="--", marker="o", ms=3.7, label=r"Drizzle 0.50 $\to$ BXT (0.50–0.85)"),
+        Line2D([0], [0], color="none", marker="^", ms=4.2, mfc=C_D25, mec=C_D25, label=r"Drizzle 0.25 $\to$ BXT (0.50)"),
+        Line2D([0], [0], color="none", marker="P", ms=4.4, mfc=C_DRZ, mec=C_DRZ, label="Drizzle 0.50 Raw (ref)"),
+        Line2D([0], [0], color="none", marker="o", ms=4.3, mfc="white", mec=C_M25A, mew=1.2, label=r"$M_{25}$ Biharm-Adapt Raw"),
+        Line2D([0], [0], color="none", marker="*", ms=6.0, mfc=C_M25A, mec="#111111", mew=0.55, label=r"$M_{25}$ Biharm-Adapt $\to$ BXT"),
+        Line2D([0], [0], color="none", marker="D", ms=4.0, mfc=C_M25B, mec="#111111", mew=0.55, label=r"$M_{25}$ Uniform $L^2 \to$ BXT"),
+    ]
+    ax.legend(
+        handles=leg_d_handles,
+        loc="lower right",
+        frameon=True,
+        framealpha=0.94,
+        edgecolor="#CCCCCC",
+        fontsize=5.15,
+        borderpad=0.34,
+        labelspacing=0.42,
+        handletextpad=0.45,
+    )
 
     PAPER_DIR.mkdir(parents=True, exist_ok=True)
     p_pdf = PAPER_DIR / "fig1_m25_stack.pdf"
