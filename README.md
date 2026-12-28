@@ -1,5 +1,7 @@
 # m25-biharmonic-stack
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25724520.svg)](https://doi.org/10.5281/zenodo.25724520)
+
 `m25-biharmonic-stack` implements **$O(1)$-in-$N$ Raw-CFA Pixel-Box Biharmonic Stacking via Static 25-Tap Stencil Folding** for dithered color-filter-array (CFA) astronomical exposures. It accompanies the *Research Notes of the AAS* (*RNAAS*) manuscript in [`paper/ms_rnaas.tex`](paper/ms_rnaas.tex).
 
 ## Overview
@@ -81,14 +83,9 @@ The repository includes unit tests, the archived scaling, synthetic, and real-sk
 | Real M33 (`53/53`, `2.7 px`) + matched Lauer / `BXT` | Uniform `L^2` leads: `dSNRg 4.61` (matched Lauer, `-77.8%` noise, `+0.21%` flux) and `1.88` (`BXT`) | Drizzle `4.60` / `1.42`, `iDrizzle` `3.86`; `NGC 604` `99.6%–100.1%` |
 | Live 36 MP tiled seam (`192` frames) | `0.013σ` median seam error, `1.026` grad ratio, `0` neg px | `5.91 s/tile` (`4.8 min` for 36 MP, `< 1.8 GB` RAM) |
 
-## Archiving a release on GitHub and Zenodo
+## Citation and archive
 
-To mint a permanent Zenodo DOI before *RNAAS* submission:
-
-1. Create the public GitHub repository `https://github.com/roma-derski/m25-biharmonic-stack` and push this folder (`git push -u origin main`).
-2. Sign in to [Zenodo](https://zenodo.org) with GitHub, select **Sync now** under GitHub settings, and toggle `roma-derski/m25-biharmonic-stack` **ON**.
-3. Publish GitHub release `v0.1.0` (tag `v0.1.0`). Zenodo reads [`CITATION.cff`](CITATION.cff) and [`LICENSE`](LICENSE) natively and mints a permanent DOI.
-4. Add the minted Zenodo DOI to [`CITATION.cff`](CITATION.cff) and [`paper/ms_rnaas.tex`](paper/ms_rnaas.tex).
+Release `v0.1.0` is archived on Zenodo at [`doi:10.5281/zenodo.25724520`](https://doi.org/10.5281/zenodo.25724520) (concept DOI [`10.5281/zenodo.25724519`](https://doi.org/10.5281/zenodo.25724519), which always resolves to the latest version). Machine-readable citation metadata is provided in [`CITATION.cff`](CITATION.cff).
 
 ## License
 

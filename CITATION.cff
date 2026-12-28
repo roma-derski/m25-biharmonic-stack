@@ -4,6 +4,14 @@ type: software
 title: "m25-biharmonic-stack: O(1)-in-N Raw-CFA Pixel-Box Biharmonic Stacking via Static 25-Tap Stencil Folding"
 version: "0.1.0"
 date-released: "2026-12-28"
+doi: "10.5281/zenodo.25724520"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25724520"
+    description: "Zenodo archive for v0.1.0"
+  - type: doi
+    value: "10.5281/zenodo.25724519"
+    description: "Zenodo concept DOI (resolves to latest version)"
 license: MIT
 repository-code: "https://github.com/roma-derski/m25-biharmonic-stack"
 url: "https://github.com/roma-derski/m25-biharmonic-stack"
