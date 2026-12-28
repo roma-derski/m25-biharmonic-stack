@@ -1,0 +1,19 @@
+{
+  "verified": true,
+  "date": "2026-12-28",
+  "module": "E:\\dev\\astro-open\\m25_stack.py",
+  "cli_command": "cli.py m25-stack",
+  "resolved_mode": "biharm-adapt",
+  "measured_fwhm_1x_px": 1.596,
+  "n_frames": 192,
+  "median_affine_err_px2x": 0.208,
+  "global_sig_bg": 3.258e-06,
+  "seam_med_sigma": 0.0125,
+  "seam_p90_sigma": 0.0507,
+  "seam_bg_rms_sigma": 0.0408,
+  "seam_rms_sigma": 0.0805,
+  "seam_grad_ratio": 1.0256,
+  "negative_px": 0,
+  "mean_tile_s": 5.91,
+  "est_full_36mp_49tiles_min": 4.83
+}

@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this software in astronomical data reduction or research, please cite it using the metadata below."
+type: software
+title: "m25-biharmonic-stack: O(1)-in-N Raw-CFA Pixel-Box Biharmonic Stacking via Static 25-Tap Stencil Folding"
+version: "0.1.0"
+date-released: "2026-12-28"
+license: MIT
+repository-code: "https://github.com/roma-derski/m25-biharmonic-stack"
+url: "https://github.com/roma-derski/m25-biharmonic-stack"
+abstract: >-
+  An O(1)-in-N raw color-filter-array (CFA) pixel-box image stacker for
+  dithered astronomical exposures. Folds the exact 2x2 photosite pixel-box
+  normal equations into a static symmetric 5x5 (25-tap) per-pixel stencil
+  (2.5e-16 float64 parity), paired with strictly flux-conserving, symmetric
+  positive semi-definite biharmonic regularization and zero-seam tiled
+  streaming across 36 MP frames.
+keywords:
+  - astronomy
+  - image stacking
+  - color-filter-array
+  - drizzle
+  - super-resolution
+  - biharmonic regularization
+authors:
+  - family-names: Malizderskyi
+    given-names: Roman
+    email: malizdersky@gmail.com
+    affiliation: "Independent Researcher, Larochette, Luxembourg"
+    orcid: "https://orcid.org/0009-0007-7127-8658"

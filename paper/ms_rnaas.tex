@@ -1,0 +1,67 @@
+\documentclass[modern]{aastex631}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\shorttitle{$O(1)$-in-$N$ Raw-CFA Biharmonic Stacking}
+\shortauthors{Malizderskyi}
+
+\correspondingauthor{Roman Malizderskyi}
+\email{malizdersky@gmail.com}
+
+\begin{document}
+
+\title{$O(1)$-in-$N$ Raw-CFA Pixel-Box Biharmonic Stacking via Static 25-Tap Stencil Folding}
+
+\author[0009-0007-7127-8658]{Roman Malizderskyi}
+\affiliation{Independent Researcher, Larochette, Luxembourg}
+
+\begin{abstract}
+Dithered color-filter-array (CFA) stacking typically uses Drizzle splatting, leaving the photosite footprint uninverted, or iterative solvers costing $O(N)$ per step across $N$ frames. I fold the exact $2\times2$ pixel-box normal equations $\mathbf{M}_{25}=\mathbf{S}_{\rm box}^{\mathsf{T}}\mathbf{W}\mathbf{S}_{\rm box}$ into a static $5\times5$ ($25$-tap) stencil ($2.5\times10^{-16}$ parity), yielding $O(1)$-in-$N$ conjugate-gradient (CG) steps ($10.4\times$--$20.4\times$ faster/iter and $1.3\times$--$1.7\times$ faster end-to-end than zero-copy \textit{i}Drizzle-CG for $N=20$--$400$). With flux-conserving biharmonic regularization ($\lambda_2\mathbf{L}+\mathbf{L}\mathbf{W}_4\mathbf{L}$), $\mathbf{M}_{25}$ preserves the optical PSF and $0.3\sigma$ streams ($99.8\%$--$100.0\%$), beats Drizzle and \textit{i}Drizzle on simulations and split-half M31/M33 data (raw, matched-PSF Lauer RL, and \texttt{BlurXTerminator}), and tiles 36\,Mpix mosaics in $4.8\,$min ($0.013\sigma$ seam).
+\end{abstract}
+
+\keywords{Astronomical techniques (1684) --- Astronomy image processing (2306) --- Astronomy data reduction (1861) --- Optical astronomy (1776)}
+
+\section{Introduction}
+
+Reconstructing oversampled images from dithered exposures without demosaicking is central to CMOS astrophotography and space surveys. Drizzle \citep{Fruchter2002} splats photosites via a shrunk drop (\texttt{pixfrac}), trading correlated noise against resolution without inverting the pixel footprint. Iterative methods---\textit{i}Drizzle \citep{Fruchter2011}, IMCOM \citep{Rowe2011,Hirata2024}, and ImageMM \citep{Sukurdeep2025}---invert sampling or optical kernels, but amplify noise without curvature penalties, ring stars when optical deconvolution is coupled into stacking, or incur $O(N)$ frame-pass cost and memory per step.
+
+I decouple exact $2\times2$ pixel-box inversion from optical point-spread function (PSF) deconvolution. For axis-aligned or small-rotation ($\lesssim2^\circ$) dithers, each CFA photosite integrates a separable $3\times3$ footprint on a $2\times$ grid, folding $\mathbf{S}_{\rm box}^{\mathsf{T}}\mathbf{W}\mathbf{S}_{\rm box}$ into a static $25$-tap stencil $\mathbf{M}_{25}$ in one pass. With flux-conserving biharmonic regularization, $\mathbf{M}_{25}$ solves in $O(1)$-in-$N$ time per CG step, keeps the optical PSF intact for downstream deconvolvers, and tiles 36\,Mpix frames seamlessly.
+
+\section{Method}
+
+For channel $c\in\{R,G,B\}$ of $N$ raw frames $y_k$ registered onto a $2\times$ grid by chromatic affines $(x_2,y_2)=\mathbf{A}_{k,c}(u,v)$, each photosite integrates $[x_2-1,x_2+1]\times[y_2-1,y_2+1]$ over piecewise-constant $2\times$ cells. With $u_x=x_2-0.5$, $i_x=\lfloor u_x\rfloor$, and $t_x=u_x-i_x$, exact overlap gives $\mathbf{w}_x=[\tfrac{1}{2}(1-t_x),\tfrac{1}{2},\tfrac{1}{2}t_x]$ (similarly $\mathbf{w}_y$) and unit-sum weights $w_{ab}=w_{y,a}w_{x,b}$:
+\begin{equation}
+y_k(u,v) - b_{k,c} \approx g_{k,c}(\mathbf{B}_{k,c}x_c)(u,v) + \varepsilon_k,
+\end{equation}
+with sky $b_{k,c}$, throughput $g_{k,c}$, box operator $\mathbf{B}_{k,c}$, and noise $\sigma_{k,c}$. Stacking $\mathbf{S}_{\rm box}=[g_{k,c}\mathbf{B}_{k,c}]_k$ with diagonal weights $w_{\rm tot}=\sigma_{k,c}^{-2}w_{\rm Hub}$ (bad-pixel masking, $4.5\sigma$ clipping, and Drizzle-initialized Huber weights), each sample couples only $|\Delta x|,|\Delta y|\le2$. Row-partitioned \texttt{float64} accumulation ($O(1)$ thread memory) forms the $5\times5$ stencil $\mathbf{M}_{25}$ (outer products $w_{\rm tot}g_{k,c}^2 w_p w_q$) and $\mathbf{b}_{25}$ in one pass, matching $\mathbf{S}_{\rm box}^{\mathsf{T}}\mathbf{W}\mathbf{S}_{\rm box}x$ to $2.46\times10^{-16}$ and reducing CG matvecs to $25$ multiply-adds per pixel independent of $N$.
+
+To suppress sub-diffraction noise without blurring structure or leaking flux, I solve a linear, symmetric positive semi-definite system via Jacobi-preconditioned \texttt{float32} CG ($36$ steps, \texttt{float64} dot products):
+\begin{equation}
+\left(\mathbf{M}_{25} + \lambda_2 w_{{\rm med},c}\mathbf{L} + w_{{\rm med},c}\mathbf{L}\mathbf{W}_4\mathbf{L}\right)\hat{x}_c = \mathbf{b}_{25},
+\end{equation}
+where $\mathbf{L}=-\nabla\cdot\nabla$ is the symmetric Neumann Laplacian ($\mathbf{L}\mathbf{1}=\mathbf{0}$, guaranteeing DC conservation and $k^4$ selectivity) and $w_{{\rm med},c}=\tfrac{1}{4}f_c\sum_k(g_{k,c}/\sigma_{k,c})^2$ ($f_G=\tfrac{1}{2}$, $f_{R,B}=\tfrac{1}{4}$). Fixed diagonal $\mathbf{W}_4$ auto-switches at $\mathrm{FWHM}_{1\times}=2.3\,$px: \texttt{biharm-adapt} ($\le2.3\,$px) sets $\lambda_2=0.006$ and transitions $\mathbf{W}_4$ from $0.22$ (sky) to $0.015$ (bright structure) via a global Drizzle SNR map; \texttt{biharm} ($>2.3\,$px) sets $\lambda_2=0.010$, $\mathbf{W}_4=0.22\mathbf{I}$. Mosaics stream strips ($<1.8\,$GB RAM) with global $(\sigma_{\rm bg},w_{{\rm med},c},\mathbf{W}_4)$ normalization and $32\,$px discard borders.
+
+\section{Validation and Discussion}
+
+I benchmark \texttt{m25\_stack.py} against $2\times$ CFA Drizzle (\texttt{pixfrac} $0.50,0.25$), Landweber \textit{i}Drizzle \citep{Fruchter2011}, and zero-copy matrix-free \textit{i}Drizzle-CG under identical $20$-thread row-partitioned Numba kernels (Figure~\ref{fig:results}).
+
+\begin{figure}[ht!]
+\centering
+\includegraphics[width=\textwidth]{fig1_m25_stack.pdf}
+\caption{Validation of $\mathbf{M}_{25}$ stacking. (a) Scaling ($1024\times1024$ RGB tile, $N=20$--$400$): $\mathbf{M}_{25}$ stays $O(1)$ at $14.0$--$23.6\,$ms/iter ($20.4\times$ faster than $O(N)$ \textit{i}Drizzle-CG at $N=400$); inset shows end-to-end speedup ($1.29\times$--$1.70\times$) and $0.50\,$s re-solves. (b) Synthetic $\Delta$PSNR vs.\ noise ($N=64$) at $1.5\,$px (filled) and $2.8\,$px (open), plus $0.3\sigma$ streams. (c) M31 ($96/96$) raw Fourier Ring Correlation (FRC) with Raw and matched-PSF Lauer RL disk SNR gain ($\mathrm{dSNRg}$). (d) M31 cross-power ($\mathrm{CPS}_{6\arcsec}$) vs.\ noise with \texttt{BlurXTerminator ML5} (\texttt{BXT}) and M33 guardrails.}
+\label{fig:results}
+\end{figure}
+
+\textit{Scaling and simulations.} On a $1024\times1024$ RGB tile (Figure~\ref{fig:results}a), $\mathbf{M}_{25}$ CG stays flat ($23.6\to14.0\,$ms/iter, $N=20$--$400$), while \textit{i}Drizzle-CG scales linearly ($64.7\to285.0\,$ms; $2.7\times\to20.4\times$; Landweber $15.6\to233.0\,$ms). Including stencil build ($0.64$--$7.95\,$s), $\mathbf{M}_{25}$ beats \textit{i}Drizzle-CG end-to-end across all $N$ ($1.49$ vs.\ $2.47\,$s at $N=20$; $4.67$ vs.\ $6.64\,$s at $200$; $8.45$ vs.\ $10.93\,$s at $400$); re-solves take $0.50\,$s ($21.7\times$) without holding frames in RAM. In $N=64$ simulations (Figure~\ref{fig:results}b), unregularized \textit{i}Drizzle ($K=6,15,36$) inflates noise $+23\%$--$+123\%$ at $1.5\,$px and worsens RMSE $1.03\times$--$1.81\times$ ($+73\%$--$+229\%$ noise) at $2.8\,$px. Conversely, \texttt{biharm-adapt} halves RMSE ($0.532\times$ Drizzle, $+5.49\,$dB, $r_{\rm HP}=0.9951$, $-24.3\%$ noise) at $1.5\,$px and retains $0.3\sigma$ streams ($1\arcmin/4\arcmin/16\arcmin$) to $99.97\%/99.94\%/99.96\%$ (width ratio $1.000$); at $2.8\,$px, uniform $\mathbf{L}^2$ gives lowest noise ($-29.1\%$) and best Truth-$\mathrm{FRC}_{0.50}$ ($k=105.5$ vs.\ $104.1$).
+
+\textit{Real-sky validation.} Disjoint halves of two 135\,mm $f/2$ Bayer sessions ($2.98\arcsec\,\mathrm{px}^{-1}$) test M31 ($96/96$, $1.60\,$px) and M33 ($53/53$, $\approx2.7\,$px) via $\mathrm{CPS}_{\lambda}$, $\mathrm{dSNRg}$, FRC, and $400\%$ inspection. On raw M31 (Figure~\ref{fig:results}c), \texttt{biharm-adapt} lifts $\mathrm{CPS}_{6\arcsec}$ to $1.28\times$, tightens $\mathrm{FRC}_{0.143}$ ($5.62\arcsec\to5.15\arcsec$) and $W_{50}$ ($11.54\arcsec\to10.64\arcsec$), and cuts noise $-24.0\%$ ($\mathrm{dSNRg}=1.30$, $\mathrm{ACF}_2=0.00$), whereas \textit{i}Drizzle ($K=10,20$) inflates noise $+135\%/+205\%$ ($\mathrm{dSNRg}=0.45/0.35$, $\mathrm{FRC}_{0.143}=7.09\arcsec$). With open Lauer Richardson--Lucy homogenization (\texttt{psf\_homogenize.py}) onto one matched FWHM, \texttt{biharm-adapt} leads M31 ($\mathrm{dSNRg}=1.95$, $-44.2\%$ noise, $\mathrm{FRC}_{0.50}=10.50\arcsec$; Drizzle $1.85$, \textit{i}Drizzle $1.30$) and \texttt{biharm} leads M33 ($\mathrm{dSNRg}=4.61$, $-77.8\%$ noise, $+0.21\%$ flux, zero rings; Drizzle $4.60$, \textit{i}Drizzle $3.86$). With \texttt{BXT ML5} ($0.50$; Figure~\ref{fig:results}d), \texttt{biharm-adapt} beats Drizzle's \texttt{BXT} ($0.50$--$0.85$) frontier on M31 ($\mathrm{CPS}_{8\arcsec/6\arcsec}=1.33/2.31\times$, $\mathrm{dCovX}=1.71$, $\mathrm{dNoise}=-22.8\%$, $\mathrm{dSNRg}=1.69$, $W_{50}=3.71\arcsec$), while uniform $\mathbf{L}^2$ leads M33 ($\mathrm{dSNRg}=1.88$ vs.\ $1.42$), confirming the $2.3\,$px switch across all three tracks. Guardrails pass: M31 $0.3\sigma$ streams retain $99.78\%$--$99.93\%$, M33 NGC\,604 (\texttt{BXT}$\to$\texttt{StarXTerminator}) retains $99.6\%$--$100.1\%$ (Drizzle $98.7\%$), corner $W_{50}$ hits $4.00\arcsec$ (vs.\ $5.77\arcsec$), and tiled \texttt{cli.py m25-stack} ($192$ frames) achieves $0.013\sigma$ median seam ($1.026$ gradient ratio, $0$ negative pixels, $5.91\,$s/tile, $4.8\,$min for 36\,Mpix).
+
+\textit{Scope.} Variable seeing should be stratified via proper coaddition because $\mathbf{M}_{25}$ assumes one PSF per stack. Stencil folding and biharmonic regularization transfer directly to handheld CFA bursts \citep{Wronski2019}, pushbroom remote sensing, and fluorescence microscopy needing photometric fidelity at $O(1)$-in-$N$ cost. Code: \url{https://github.com/roma-derski/m25-biharmonic-stack}.
+
+\software{NumPy, SciPy, Numba, Astropy, m25-biharmonic-stack}
+
+\bibliographystyle{aasjournal}
+\bibliography{references}
+
+\end{document}
